@@ -180,6 +180,13 @@ services:
     volumes:
       - ${CONFIG_ROOT}/jellyfin:/config
       - ${DATA_ROOT}/media:/data/media
+      # Startup scripts the LSIO image runs as root on every start. Holds
+      # 50-vocabox.sh, which adds the Vocabox script to the web player's
+      # index.html (2026-11-23) — so the Jellyfin phone apps, whose default
+      # player is that page, get Vocabox too. index.html comes fresh with
+      # every image update, hence a script and not a one-off edit. Removing
+      # this line and `up -d` undoes it.
+      - ${CONFIG_ROOT}/jellyfin/custom-cont-init.d:/custom-cont-init.d:ro
     ports:
       - 8096:8096
 
