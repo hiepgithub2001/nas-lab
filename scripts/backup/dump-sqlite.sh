@@ -19,6 +19,7 @@ DBS=(
   open-webui/webui.db
   open-webui/vector_db/chroma.sqlite3
   vn-dubbing/dubbing.sqlite3
+  sub-report/reports.db
 )
 
 mkdir -p "$DUMPS"

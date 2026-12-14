@@ -254,3 +254,24 @@ services:
       - /mnt/ssd/vocabox/relay:/relay:ro
     ports:
       - 127.0.0.1:8765:8765
+
+  # Subtitle reports: the "Báo phụ đề sai" flag button in Jellyfin's web player
+  # posts here, and http://<nas>:8098/ lists the reports for Jellyfin admins.
+  # It stores no credentials: each call carries the viewer's own Jellyfin login.
+  # The button is added to the player by appdata/jellyfin/custom-cont-init.d/
+  # 60-sub-report.sh. See services/sub-report/README.md.
+  sub-report:
+    image: python:3.12-alpine
+    container_name: sub-report
+    restart: unless-stopped
+    logging: *default-logging
+    user: "${PUID}:${PGID}"
+    command: ["python", "-B", "-u", "/app/server.py"]
+    environment:
+      - DB_PATH=/db/reports.db
+    volumes:
+      - ./services/sub-report:/app:ro
+      - ${CONFIG_ROOT}/sub-report:/db
+      - ${DATA_ROOT}/media:/data/media:ro
+    ports:
+      - 8098:8098

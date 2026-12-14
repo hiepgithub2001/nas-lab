@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtitle reports</title>
+<style>
+  :root { color-scheme: light dark; --bg: light-dark(#f6f7f8,#141517); --card: light-dark(#fff,#202124);
+    --line: light-dark(#dfe2e6,#34373c); --dim: light-dark(#5b6169,#a6acb4); --main: #007ea8; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 860px; padding: 24px 16px; background: var(--bg); font: 16px/1.45 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0 auto 0 0; }
+  h2 { font-size: 17px; margin: 0; overflow-wrap: anywhere; }
+  button, input { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: var(--card); color: inherit; }
+  button { cursor: pointer; }
+  button[aria-pressed=true], .main { background: var(--main); border-color: var(--main); color: #fff; }
+  .film { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .sub { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+  .info { flex: 1 1 320px; min-width: 0; }
+  .dim { color: var(--dim); font-size: 14px; overflow-wrap: anywhere; }
+  form { max-width: 320px; display: grid; gap: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Subtitle reports</h1>
+  <nav id="tabs" hidden></nav>
+  <button id="out" hidden>Sign out</button>
+</header>
+<p id="message" role="status" class="dim"></p>
+<form id="login" hidden>
+  <label>Jellyfin admin name<br><input name="username" autocomplete="username" required></label>
+  <label>Password<br><input name="password" type="password" autocomplete="current-password"></label>
+  <button class="main">Sign in</button>
+</form>
+<main id="list"></main>
+<script>
+const $ = (id) => document.getElementById(id);
+const KEY = "sub-report-token";
+let status = "new";
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const clock = (s) => [s / 3600, s / 60 % 60, s % 60].map((x) => String(Math.floor(x)).padStart(2, "0")).join(":");
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", body: body && JSON.stringify(body),
+    headers: { Authorization: "Bearer " + (localStorage.getItem(KEY) || "") } });
+  const data = await r.json();
+  if (!r.ok) throw Object.assign(new Error(data.error), { code: r.status });
+  return data;
+}
+
+function signIn(text) {
+  localStorage.removeItem(KEY);
+  $("login").hidden = false; $("tabs").hidden = $("out").hidden = true;
+  $("list").replaceChildren(); $("message").textContent = text || "";
+}
+
+async function load() {
+  if (!localStorage.getItem(KEY)) return signIn();
+  let data;
+  try { data = await api("/api/reports?status=" + status); }
+  catch (e) { return e.code === 401 || e.code === 403 ? signIn(e.message) : void ($("message").textContent = e.message); }
+  $("login").hidden = true; $("tabs").hidden = $("out").hidden = false;
+  $("tabs").replaceChildren(...["new", "fixed", "rejected"].map((s) => {
+    const b = el("button", "", `${s[0].toUpperCase() + s.slice(1)} ${data.counts[s]}`);
+    b.setAttribute("aria-pressed", s === status);
+    b.onclick = () => { status = s; load(); };
+    return b;
+  }));
+  $("message").textContent = data.films.length ? "" : "No reports here.";
+  $("list").replaceChildren(...data.films.map((f) => {
+    const card = el("section", "film");
+    card.append(el("h2", "", f.title), el("div", "dim", "Last report " + new Date(f.last).toLocaleString()));
+    for (const s of f.subs) {
+      const row = el("div", "sub"), info = el("div", "info");
+      info.append(el("div", "", s.label), el("div", "dim",
+        `${s.people.length} ${s.people.length === 1 ? "person" : "people"}: ${s.people.join(", ")}` +
+        (s.at.length ? " · at " + s.at.sort((a, b) => a - b).map(clock).join(", ") : "")));
+      info.append(el("div", "dim", s.path || "Inside the video file"));
+      if (s.replaced) info.append(el("div", "dim", "⚠ The file has changed or been removed since this report"));
+      row.append(info);
+      if (status === "new") for (const [to, text] of [["fixed", "Mark fixed"], ["rejected", "Reject"]]) {
+        const b = el("button", "", text);
+        b.onclick = async () => {
+          b.disabled = true;
+          try { await api("/api/resolve", { item_id: f.item_id, key: s.key, status: to }); await load(); }
+          catch (e) { b.disabled = false; $("message").textContent = e.message; }
+        };
+        row.append(b);
+      }
+      card.append(row);
+    }
+    return card;
+  }));
+}
+
+$("login").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const r = await api("/api/login", Object.fromEntries(new FormData(e.target)));
+    localStorage.setItem(KEY, r.token);
+    e.target.reset();
+    load();
+  } catch (err) { $("message").textContent = err.message; }
+};
+$("out").onclick = () => signIn();
+load();
+</script>
+</body>
+</html>
