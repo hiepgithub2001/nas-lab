@@ -4,8 +4,12 @@
 # under the /mnt/ssd appdata root, none of which exist here. Paths below are
 # relative to this leg's snapshot root, /mnt/hdd/film-data.
 #
-# Same principle as excludes.txt: this holds only what *cannot* be backed up,
-# not what is large. `media/` is 1.1 TB and stays in.
+# Since 2026-12-16 this leg backs up only what cannot be downloaded again:
+# subtitles (many fixed by hand), the Tellio voice-over dubs (.vie.mka), .nfo
+# and artwork. Videos are excluded: the library (films 2.2 TB + TV 2.6 TB) no
+# longer fits the 3.5 TiB this leg may use on Drive, so the leg had skipped
+# every run since 2026-09-01. Radarr and Sonarr can fetch every video again;
+# their lists are in the SSD leg (appdata).
 #
 # No inline comments — the apply loop only skips lines that *start* with '#',
 # so trailing text would become part of the pattern.
@@ -47,3 +51,16 @@ torrents/incomplete/
 *2160p*
 *4K*
 *UHD*
+
+# --- Videos and the torrent folder: downloadable again (see the header) ---
+torrents/
+*.mkv
+*.mp4
+*.m4v
+*.avi
+*.mov
+*.wmv
+*.ts
+*.m2ts
+*.webm
+*.iso

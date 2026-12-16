@@ -28,7 +28,12 @@ MAX_CLOUD_AGE=$(( 26 * 3600 ))   # 26h — (2a) runs daily, with slack
 # Binary units throughout, because that is what the quota itself is measured in
 # and what `rclone size` reports; 3.5 TB decimal would be 3.18 TiB and would
 # leave a different reserve than the one intended.
-MAX_DEST_BYTES=$(( 7 * 1024 * 1024 * 1024 * 1024 / 2 ))   # 3.5 TiB
+#
+# 2026-12-16: raised to 3.6 TiB. Videos are now excluded (excludes-film.txt), so
+# a run adds about 1.4 GB, but the old video snapshots (3.52 TiB, last one
+# 2026-08-31) stay until retention or a manual delete removes them, and at
+# 3.5 TiB the gate would keep skipping. Drive had 1.2 TiB free that day.
+MAX_DEST_BYTES=$(( 36 * 1024 * 1024 * 1024 * 1024 / 10 ))   # 3.6 TiB
 
 . "$SCRIPT_DIR/lib-state.sh"
 . "$SCRIPT_DIR/lib-hdd.sh"

@@ -70,3 +70,13 @@ nas-lab/appdata-dumps/.staging.*
 nas-lab/appdata-dumps/.old
 nas-lab/appdata-dumps/postgres/.staging.*
 nas-lab/appdata-dumps/postgres/.old
+
+# --- Live SQLite side files ---
+#
+# A running app's -wal/-shm files appear and vanish while it writes. When one
+# vanishes mid-snapshot Kopia counts it as a fatal error and the leg reports
+# "fail" although the snapshot was created (PC leg, 2026-12-15:
+# prowlarr.db-wal). They are not needed: appdata-dumps/current/ holds a
+# consistent dump of every SQLite database, and that is the restore source.
+*.db-wal
+*.db-shm
