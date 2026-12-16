@@ -3,24 +3,30 @@
 Self-hosted media automation stack on bare metal + Docker (WSL2), based on
 [TRaSH Guides](https://trash-guides.info/).
 
-## → Start here: [QUICKSTART.md](docs/QUICKSTART.md)
+## → Start here: [QUICKSTART.md](docs/arr-servers/QUICKSTART.md)
+
+**Running it day to day: [OPS.md](OPS.md).** Everything that runs on its own
+(containers, timers, Jellyfin tasks, Radarr/Sonarr/Bazarr hooks, Jellyfin
+start-up patches), and each routine job: what to run, where it lives, how to
+check it worked.
 
 Bringing it back after a **reboot**, or setting up from a **fresh clone** — both are
 there. The rest of this README is the detailed reference behind those steps.
 
 | Doc | For |
 |---|---|
-| [Quickstart](docs/QUICKSTART.md) | Get it running: after a reboot, or from scratch |
+| [OPS](OPS.md) | **Operations runbook**: what runs automatically, and every routine job |
+| [Quickstart](docs/arr-servers/QUICKSTART.md) | Get it running: after a reboot, or from scratch |
 | [User Guide](docs/user-guide/) | Daily use — one page per service (Radarr, Sonarr, qBittorrent, Prowlarr, Bazarr, Jellyfin) |
-| [Remote Access](docs/REMOTE-ACCESS.md) | Watching away from home via Tailscale |
+| [Remote Access](docs/arr-servers/REMOTE-ACCESS.md) | Watching away from home via Tailscale |
 | [Personal cloud](docs/cloud-services/README.md) | Immich (photos) and Nextcloud (files) — storage layout, Postgres backups, Tailscale HTTPS |
-| [Transcoding](docs/technical/TRANSCODING.md) | GPU transcode/encode/decode, Direct Play vs transcode |
-| [FFmpeg](docs/technical/FFMPEG.md) | The engine underneath: reading its commands, logs, exit codes, and testing it directly |
-| [GPU passthrough](docs/technical/GPU-WSL-PASSTHROUGH.md) | How the GPU reaches Jellyfin across Windows → WSL → container, and the two ways it breaks |
-| [Architecture](docs/technical/ARCHITECTURE.md) | How the parts fit together internally |
-| [Monitoring](docs/technical/MONITORING.md) | Health and alerting — Beszel, log rotation |
-| [LLM subtitles](docs/technical/LLM-SUBTITLES.md) | Ollama + Qwen for English → Vietnamese subtitle translation |
-| [Incidents](docs/incidents/) | Postmortems and known issues — what broke, why, and what prevents it recurring |
+| [Transcoding](docs/arr-servers/technical/TRANSCODING.md) | GPU transcode/encode/decode, Direct Play vs transcode |
+| [FFmpeg](docs/arr-servers/technical/FFMPEG.md) | The engine underneath: reading its commands, logs, exit codes, and testing it directly |
+| [GPU passthrough](docs/arr-servers/technical/GPU-WSL-PASSTHROUGH.md) | How the GPU reaches Jellyfin across Windows → WSL → container, and the two ways it breaks |
+| [Architecture](docs/arr-servers/technical/ARCHITECTURE.md) | How the parts fit together internally |
+| [Monitoring](docs/arr-servers/technical/MONITORING.md) | Health and alerting — Beszel, log rotation |
+| [LLM subtitles](docs/arr-servers/LLM-SUBTITLES.md) | Ollama + Qwen for English → Vietnamese subtitle translation |
+| [Incidents](docs/arr-servers/incidents/) | Postmortems and known issues — what broke, why, and what prevents it recurring |
 | `docs/CREDENTIALS.md` | Logins and API keys |
 
 ### Immich admin
@@ -44,6 +50,13 @@ Forgotten or changed? Reset it on the NAS with
 5. **Bazarr** notices the new file, fetches matching subtitles, and writes `.srt`
    files alongside it.
 6. **Jellyfin** serves the organized `/data/media` library for playback.
+7. On every import, Radarr/Sonarr also start a job that builds the film's
+   **keyframe list** in Jellyfin as soon as Jellyfin lists it, so seeking keeps
+   subtitles in sync ([OPS §1](OPS.md#1-keyframe-lists-for-mp4-films)).
+8. Optionally, **Tellio** adds a Vietnamese AI voice-over as a separate
+   `.vie.mka` file next to the film; Jellyfin's web player is patched at start
+   to switch between it and the original correctly
+   ([OPS §2, §6](OPS.md#6-vietnamese-voice-over-tellio)).
 
 ## Three stacks, two machines
 
@@ -161,7 +174,7 @@ copy and double the disk used. The *arr apps and qBittorrent therefore get all o
 ## Setup
 
 Prerequisites, `.env`, folder creation and `docker compose up -d` are in the
-[Quickstart](docs/QUICKSTART.md#b-from-a-fresh-clone). What follows is the per-app
+[Quickstart](docs/arr-servers/QUICKSTART.md#b-from-a-fresh-clone). What follows is the per-app
 configuration in detail — do it in this order, since each step depends on the last.
 
 ### Where each service runs, and how to reach it
@@ -390,7 +403,7 @@ shared mount *is* the integration.
 > web UI is open to anyone who can reach port 6767, though its API stays key-protected.
 > Acceptable while bound to `localhost`; set a username/password under
 > **Settings → General → Security** before enabling
-> [remote access](docs/REMOTE-ACCESS.md).
+> [remote access](docs/arr-servers/REMOTE-ACCESS.md).
 
 ### 6. Configure Jellyfin
 
@@ -437,10 +450,15 @@ appear immediately.
 A successful test means Jellyfin is reachable and the key was accepted. If you ever
 find yourself scanning the library by hand again, check this connection first.
 
+4. Add the second connection, **Keyframes on import** (Custom Script, On Import and
+   On Upgrade, path `/config/scripts/keyframes-on-import.sh`), in both apps. It
+   needs the script and a Jellyfin API key in `appdata/{radarr,sonarr}/scripts/`;
+   see [OPS §1](OPS.md#1-keyframe-lists-for-mp4-films).
+
 ## How it works (technical)
 
 Four things explain most of the setup decisions above. Each is covered in depth in
-**[docs/technical/ARCHITECTURE.md](docs/technical/ARCHITECTURE.md)**, which also has component and
+**[docs/technical/ARCHITECTURE.md](docs/arr-servers/technical/ARCHITECTURE.md)**, which also has component and
 request-lifecycle diagrams.
 
 - **`localhost` vs container names** — containers on the same host reach each other by
@@ -451,19 +469,19 @@ request-lifecycle diagrams.
   Since the 2026-08-10 split there is a second version of the same trap: service
   names only resolve *within one compose project on one host*. The dubbing worker on
   the PC cannot reach `http://radarr:7878` at all — it needs the NAS's real address.
-  → [Networking model](docs/technical/ARCHITECTURE.md#networking-model)
+  → [Networking model](docs/arr-servers/technical/ARCHITECTURE.md#networking-model)
 - **One shared `/data` root** — lets Radarr/Sonarr *hardlink* finished downloads into
   the library instead of copying: instant, zero extra disk space, and qBittorrent
   keeps seeding the same bytes. Requires one filesystem, hence one root.
-  → [Storage model](docs/technical/ARCHITECTURE.md#storage-model-why-hardlinks-instead-of-copies)
+  → [Storage model](docs/arr-servers/technical/ARCHITECTURE.md#storage-model-why-hardlinks-instead-of-copies)
 - **`PUID`/`PGID`/`TZ`** — make container-written files owned by your host user rather
   than root, and keep logs/scheduling on local time.
-  → [Identity and permissions](docs/technical/ARCHITECTURE.md#identity-and-permissions-puid-pgid-tz)
+  → [Identity and permissions](docs/arr-servers/technical/ARCHITECTURE.md#identity-and-permissions-puid--pgid--tz)
 - **FlareSolverr** — a real headless browser that clears Cloudflare bot-checks for
   indexers whose TLS fingerprinting rejects plain HTTP clients. Register once under
   **Settings → Indexer Proxies** (`http://flaresolverr:8191`), then attach it to any
   indexer failing with a Cloudflare-shaped error.
-  → [Why FlareSolverr exists](docs/technical/ARCHITECTURE.md#why-flaresolverr-exists)
+  → [Why FlareSolverr exists](docs/arr-servers/technical/ARCHITECTURE.md#why-flaresolverr-exists)
 
 ## Troubleshooting
 

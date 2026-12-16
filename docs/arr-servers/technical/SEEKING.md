@@ -199,8 +199,17 @@ different amount each time (Architecture 101: keyframes 4.5 s apart on average,
   `KeyframeTicks`). No media file is written, so seeding torrents are unaffected.
   Before 2026-12-16 the task had never run and had no trigger; the first run over
   the whole library took over an hour.
+- **And `mp4` must be in the same `encoding.xml` list** (`mkv`, `mp4`). Jellyfin
+  checks that list before it uses keyframes at all, *including* the lists the task
+  stored, so with only `mkv` there the stored lists for .mp4 films are ignored
+  (found 2026-12-16: Architecture 101 had its list and still got 6 s pieces). For
+  .mp4 nothing is read on demand: the setting only lets the stored list be used.
+  Set in Dashboard → Playback → Transcoding, or the API, no restart needed.
 - **Now scheduled daily at 04:00** (max 3 h), so new .mp4 films are covered within
   a day. After adding films in bulk, start it by hand from the dashboard.
+- Measured after both changes (Architecture 101, seeks to 30, 70, 100 min): the
+  video piece starts exactly where the playlist says (1808.473 = 1808.473); before,
+  it started 1.4-2.0 s earlier.
 - Check one film: does its `main.m3u8` have equal 6.000 s pieces (no list) or
   uneven ones (keyframe-based)?
 
