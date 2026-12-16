@@ -134,9 +134,12 @@ because each Jellyfin update brings a fresh `index.html` without them.
 
 | Script | Adds | Source in the repo |
 |---|---|---|
-| `40-external-audio-fix.sh` | fixes for films with a `.vie.mka` dub: original audio silent, switch back to the dub kept Korean; renames the patched files (tag `xa1`) so phones stop using stored copies | lives only in `appdata/` |
+| `40-external-audio-fix.sh` | fixes for films with a `.vie.mka` dub: original audio silent, switch back to the dub kept Korean, renames the patched files (chunk `xa1`, page links `xa3`) so phones stop using stored copies | `services/jellyfin/custom-cont-init.d/` |
+| `45-dub-remux-from-start.sh` | wraps ffmpeg: a dub stream (HLS with a `.vie.mka`) always copies the film from 0:00, dropping `-ss`. Started mid-film, ffmpeg's segment numbers drift from Jellyfin's keyframe playlist (54 s by the end), so after a seek the iPhone showed subtitles against the wrong scene and Chrome shifted the voice up to 11 s. A copy of the whole film takes ~3 s | `services/jellyfin/custom-cont-init.d/`; `ffmpeg.real` is the real binary |
 | `50-vocabox.sh` | Vocabox button next to CC (tap words in subtitles) | lives only in `appdata/` |
 | `60-sub-report.sh` | "Báo phụ đề sai" flag button | `services/sub-report/jellyfin-init.sh` |
+
+`40-` and `45-` run from `appdata/jellyfin/custom-cont-init.d/`; the repo copies in `services/jellyfin/custom-cont-init.d/` must match them (`jellyfin-ops.py startup` checks it). CI (`.github/workflows/jellyfin-patches.yml`) tests the repo copies in the image the NAS runs and in `:latest`, on every change and weekly: the player patch finds Jellyfin's code, a second run changes nothing, the bundles still parse, and on a test film with uneven keyframes the pieces after a dub seek start where Jellyfin's playlist says (unwrapped ffmpeg is off by 13-16 s). Run it by hand before pulling a new image: `tests/jellyfin-patches/run.sh <image>` (about 30 s, throwaway containers).
 
 **Button missing after an update:** restart Jellyfin, which re-runs them.
 

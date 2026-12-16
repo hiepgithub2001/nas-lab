@@ -1,0 +1,43 @@
+# Tests the Jellyfin start-up patches for dubbed films against Jellyfin's image:
+#   40-external-audio-fix.sh   web player: dub track, renamed files
+#   45-dub-remux-from-start.sh ffmpeg wrapper: subtitles right after a seek on the dub
+# No films and no access to the NAS: each test makes its own short film.
+#
+# "pinned" is the image the NAS runs now; "latest" is what the next pull would
+# bring. The weekly run catches a Jellyfin update that breaks a patch before
+# the NAS pulls it (docker-compose.yml uses :latest).
+name: jellyfin-patches
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - services/jellyfin/custom-cont-init.d/**
+      - tests/jellyfin-patches/**
+      - .github/workflows/jellyfin-patches.yml
+  pull_request:
+    paths:
+      - services/jellyfin/custom-cont-init.d/**
+      - tests/jellyfin-patches/**
+      - .github/workflows/jellyfin-patches.yml
+  schedule:
+    - cron: "0 20 * * 0"   # Mondays 03:00 Bangkok
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - lscr.io/linuxserver/jellyfin:12.0ubu2604-ls48   # pinned: what the NAS runs
+          - lscr.io/linuxserver/jellyfin:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: docker pull ${{ matrix.image }}
+      - run: bash tests/jellyfin-patches/run.sh ${{ matrix.image }}

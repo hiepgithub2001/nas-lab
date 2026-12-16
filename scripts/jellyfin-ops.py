@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shutil
+from pathlib import Path
 import sqlite3
 import subprocess
 import sys
@@ -202,7 +203,8 @@ def startup():
     checks = [
         ("dub fix 3: tracks counted inside the file", f"grep -l 'Audio\"===e.Type&&!e.IsExternal' {web}/htmlVideoPlayer-plugin.*.chunk.js | wc -l", lambda v: int(v or 0) >= 1),
         ("dub fix 4: outside voice file asks for a new stream", f"grep -c 'if(!r||r.IsExternal)return!1' {web}/main.jellyfin.bundle.js", lambda v: int(v or 0) == 1),
-        ("dub fix 5: patched files renamed (xa1)", f"grep -c 'bundle.js?[0-9a-f]*-xa1' {web}/index.html", lambda v: int(v or 0) >= 1),
+        ("dub fix 5: patched files renamed (xa3)", f"grep -c 'bundle.js?[0-9a-f]*-xa3' {web}/index.html", lambda v: int(v or 0) >= 1),
+        ("dub fix 6: dub streams copy from the film's start (ffmpeg wrapper)", "grep -c dub-remux-from-start /usr/lib/jellyfin-ffmpeg/ffmpeg", lambda v: int(v or 0) >= 1),
         ("Vocabox button", f"grep -c data-vocabox {web}/index.html", lambda v: int(v or 0) == 1),
         ("subtitle report button", f"grep -c data-sub-report {web}/index.html", lambda v: int(v or 0) == 1),
     ]
@@ -218,6 +220,14 @@ def startup():
     bad = {l for l in logs if re.match(r"^\[(external-audio-fix|vocabox|sub-report)\].*(not found|could not|not renamed|not tagged)", l)}
     for l in sorted(bad)[:5]:
         out("FAIL", "start-up log: " + l)
+    # The live scripts run from appdata/ (not in git); the repo copies are what CI tests.
+    repo = Path(__file__).resolve().parent.parent
+    for name in ("40-external-audio-fix.sh", "45-dub-remux-from-start.sh"):
+        live = repo / "appdata/jellyfin/custom-cont-init.d" / name
+        copy = repo / "services/jellyfin/custom-cont-init.d" / name
+        same = live.is_file() and copy.is_file() and live.read_bytes() == copy.read_bytes()
+        out("OK" if same else "FAIL", f"{name}: live copy matches the repo (tested by CI)" if same
+            else f"{name}: live copy differs from services/jellyfin/custom-cont-init.d/ (copy it over, then push so CI tests it)")
 
 
 def dubs():
