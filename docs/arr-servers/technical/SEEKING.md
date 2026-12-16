@@ -180,6 +180,33 @@ In order of effect:
 > `SegmentKeepSeconds=720` — trade disk for seek speed, which is the right trade.
 > The cache measured 14 MB across 8 files during a test session.
 
+## Subtitles slip 0–10 s after a seek in .mp4 films (remux)
+
+Found 2026-12-16 with the Tellio Vietnamese voice-over (`<film>.vie.mka` next to
+the video). An external audio file makes Jellyfin **remux** (video copied, HLS
+pieces) instead of Direct Play. A copied video can only start at a keyframe, so
+after a seek, resume or track switch the stream starts at the keyframe *before*
+the target. Subtitles follow the player's clock, so they slip by that gap, a
+different amount each time (Architecture 101: keyframes 4.5 s apart on average,
+10.4 s at most).
+
+- **.mkv films are fine:** Jellyfin reads keyframes from the Matroska index on
+  demand (`encoding.xml` → `AllowOnDemandMetadataBasedKeyframeExtractionForExtensions`
+  = `mkv`) and cuts the HLS pieces exactly at them.
+- **.mp4 films need the "Keyframe Extractor" scheduled task** (Dashboard →
+  Scheduled Tasks → Library). It reads each video once with ffprobe and stores the
+  list in `jellyfin.db` → table `KeyframeData` (`ItemId`, `TotalDuration`,
+  `KeyframeTicks`). No media file is written, so seeding torrents are unaffected.
+  Before 2026-12-16 the task had never run and had no trigger; the first run over
+  the whole library took over an hour.
+- **Now scheduled daily at 04:00** (max 3 h), so new .mp4 films are covered within
+  a day. After adding films in bulk, start it by hand from the dashboard.
+- Check one film: does its `main.m3u8` have equal 6.000 s pieces (no list) or
+  uneven ones (keyframe-based)?
+
+Not the fix: rewriting films as .mkv or muxing the dub into the film (doubles disk
+while seeding); burning subtitles in (forces a video transcode for every film).
+
 ## Reproducing the measurements
 
 Stage isolation, run on the NAS (300 frames from a mid-film offset):
