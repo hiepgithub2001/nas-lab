@@ -310,7 +310,8 @@ until the app is swiped away and reopened.
 voicing again.
 
 **Dubbed so far:** Architecture 101 (2012), God of Gamblers II (1990, 2026-12-16:
-1,508 lines, 1 capped, about 8 min in all). Infernal Affairs (2002) has work
+1,508 lines, 1 capped, about 8 min in all), Thunderbolts* (2025, 2026-12-17: 1,706 lines,
+1 capped, about 10 min). Infernal Affairs (2002) has work
 files only (test). List them: `find /mnt/hdd/film-data/media -name '*.vie.mka'`.
 The film backup leg keeps the `.vie.mka` files (section 13).
 
