@@ -19,6 +19,7 @@ there. The rest of this README is the detailed reference behind those steps.
 | [Quickstart](docs/arr-servers/QUICKSTART.md) | Get it running: after a reboot, or from scratch |
 | [User Guide](docs/user-guide/) | Daily use — one page per service (Radarr, Sonarr, qBittorrent, Prowlarr, Bazarr, Jellyfin) |
 | [Remote Access](docs/arr-servers/REMOTE-ACCESS.md) | Watching away from home via Tailscale |
+| [Storage standard](docs/STORAGE.md) | **What may live on the small system disk** and where everything else goes on `/mnt/ssd` |
 | [Personal cloud](docs/cloud-services/README.md) | Immich (photos) and Nextcloud (files) — storage layout, Postgres backups, Tailscale HTTPS |
 | [Transcoding](docs/arr-servers/technical/TRANSCODING.md) | GPU transcode/encode/decode, Direct Play vs transcode |
 | [FFmpeg](docs/arr-servers/technical/FFMPEG.md) | The engine underneath: reading its commands, logs, exit codes, and testing it directly |

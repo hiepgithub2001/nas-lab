@@ -80,3 +80,11 @@ nas-lab/appdata-dumps/postgres/.old
 # consistent dump of every SQLite database, and that is the restore source.
 *.db-wal
 *.db-shm
+
+# --- Docker and containerd storage (moved off the system disk 2026-12-16) ---
+#
+# Images and layers are re-downloadable, and most files are root-only, which
+# Kopia treats as fatal. App data lives in nas-lab/appdata/ and is kept.
+docker/
+containerd/
+tellio/vpn/

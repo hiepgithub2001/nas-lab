@@ -221,7 +221,13 @@ services:
       - TZ=${TZ}
       - LISTEN=/beszel_socket/beszel.sock
       - KEY=${BESZEL_KEY}
+      # The main "Disk" stat is the system disk (/). The agent measures the
+      # filesystem behind this mount; without it, it fell back to whatever
+      # disk held Docker's storage, which read 0% once Docker moved to
+      # /mnt/ssd (2026-12-16).
+      - FILESYSTEM=/system-disk
     volumes:
+      - /var/lib/beszel-root:/system-disk:ro
       - ${CONFIG_ROOT}/beszel/socket:/beszel_socket
       - ${CONFIG_ROOT}/beszel/agent:/var/lib/beszel-agent
       - /var/run/docker.sock:/var/run/docker.sock:ro
