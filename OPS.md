@@ -254,11 +254,11 @@ voice-over").
 
 ```bash
 cd /mnt/ssd/tellio
-.venv/bin/python src/dub.py "Architecture 101" --no-gpu               # 1. check: video, subtitle, sound track it picked
-.venv/bin/python src/dub.py "Architecture 101" --scene 5:00-8:00      # 2. test clip: films/<film>/out/scene.mp4
-.venv/bin/python src/dub.py "Architecture 101"                        # 3. whole film, ~5 min after voicing
-.venv/bin/python src/dub.py "Avengers - Infinity War" --audio 1       #    mix under another sound track
-.venv/bin/python src/dub.py "<film>" --srt /path/to/other.vi.srt      #    use another subtitle
+.venv/bin/tellio dub "Architecture 101" --no-gpu               # 1. check: video, subtitle, sound track it picked
+.venv/bin/tellio dub "Architecture 101" --scene 5:00-8:00      # 2. test clip: films/<film>/out/scene.mp4
+.venv/bin/tellio dub "Architecture 101"                        # 3. whole film, ~5 min after voicing
+.venv/bin/tellio dub "Avengers - Infinity War" --audio 1       #    mix under another sound track
+.venv/bin/tellio dub "<film>" --srt /path/to/other.vi.srt      #    use another subtitle
 ```
 
 4. In Jellyfin: the film's ⋯ → **Refresh metadata** (or wait for the library
@@ -268,7 +268,7 @@ cd /mnt/ssd/tellio
 6. Optional: **unmonitor the film in Radarr**, so an upgrade does not leave the
    dub behind (section 15).
 
-**What `dub.py` does** (steps already done are skipped, so a re-run after a
+**What `tellio dub` does** (steps already done are skipped, so a re-run after a
 failure continues where it stopped):
 
 | Step | Output in `films/<film>/` | Runs on |
@@ -299,7 +299,7 @@ until the app is swiped away and reopened.
 | `ssh` error at step 3 | GPU PC off, asleep or not on Tailscale | wake it, check `tailscale status`, run again (it continues) |
 | Voice runs late in fast dialogue | lines needed more than 1.5× | `report.json` counts lines per speed; raise `speed_cap` a little, or accept |
 | Original voices too loud under the AI voice | `duck_db` too low | raise it (e.g. 14) and run again: only the mix is redone |
-| Subtitles late after a seek, AI voice on | a dub made before 2026-12-16 has seek points every ~5 s | run `dub.py` again: voicing is skipped, the mix is rebuilt with 0.1 s seek points |
+| Subtitles late after a seek, AI voice on | a dub made before 2026-12-16 has seek points every ~5 s | run `tellio dub` again: voicing is skipped, the mix is rebuilt with 0.1 s seek points |
 | Original audio silent, or switching back gives the original | player patch missing (after a Jellyfin update) | `/jellyfin-ops-tools` → startup; section 2 |
 | Track not in Jellyfin | no rescan yet, or the dub's name does not match the video's | Refresh metadata; the name must be `<video name>.vie.mka` |
 | Dub gone after an upgrade | Radarr replaced the video; the old dub kept the old name | dub again (never rename the old dub: the new release may be cut differently); section 15 |
