@@ -88,3 +88,8 @@ nas-lab/appdata-dumps/postgres/.old
 docker/
 containerd/
 tellio/vpn/
+
+# --- Tool caches (re-downloadable) ---
+#
+# Playwright's browser builds for Tellio's tests; `playwright install` gets them again.
+cache/lehiep/ms-playwright/
