@@ -93,3 +93,8 @@ tellio/vpn/
 #
 # Playwright's browser builds for Tellio's tests; `playwright install` gets them again.
 cache/lehiep/ms-playwright/
+
+# --- Tellio diagnostics (regenerable) ---
+#
+# Screenshots a failed YouTube Studio step leaves for a look; nothing reads them back.
+tellio/logs/studio/
