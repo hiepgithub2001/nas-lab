@@ -82,5 +82,15 @@ $FF -v error -ss 00:05:00 -i "$W/film.mp4" -map 0:0 -codec:v:0 copy -f hls -hls_
   -hls_segment_filename "$d/s%d.mp4" -hls_playlist_type vod -y "$d/s.m3u8"
 [ -f "$d/s50.mp4" ] && [ ! -f "$d/s0.mp4" ] && ok "non-dub stream untouched" || bad "wrapper changed a non-dub stream"
 
+echo "== a re-encoded dub stream keeps its seek (no encode from 0:00)"
+d="$W/reenc"; mkdir -p "$d"
+$FF -v error -ss 00:05:00 -i "file:$W/film.mp4" -ss 00:05:00 -i "$W/film.vie.mka" \
+  -map 0:0 -map 1:0 -codec:v:0 libx264 -preset ultrafast -t 12 -codec:a:0 aac \
+  -force_key_frames:0 "expr:gte(t,n_forced*6)" -f hls -hls_time 6 \
+  -hls_segment_type fmp4 -hls_fmp4_init_filename "s-1.mp4" -start_number 50 \
+  -hls_segment_filename "$d/s%d.mp4" -hls_playlist_type vod -y "$d/s.m3u8"
+[ -f "$d/s50.mp4" ] && [ ! -f "$d/s0.mp4" ] && ok "re-encoded dub stream keeps -ss and -start_number" \
+  || bad "wrapper dropped the seek on a re-encoded dub stream"
+
 rm -r "$W"
 exit $fail
